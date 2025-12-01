@@ -5,7 +5,7 @@ const db = require('../models');
 exports.getAllOrders = async (req, res) => {
   try {
     const { status, user_id, restaurant_id } = req.query;
-    
+
     let whereClause = {};
     if (status) whereClause.order_status = status;
     if (user_id) whereClause.user_id = user_id;
@@ -37,10 +37,21 @@ exports.getAllOrders = async (req, res) => {
       order: [['created_at', 'DESC']]
     });
 
+    // تحويل القيم المالية من string إلى number
+    const formattedOrders = orders.map(order => {
+      const orderData = order.toJSON();
+      return {
+        ...orderData,
+        subtotal: parseFloat(orderData.subtotal),
+        delivery_fee: parseFloat(orderData.delivery_fee),
+        total_amount: parseFloat(orderData.total_amount)
+      };
+    });
+
     res.status(200).json({
       success: true,
-      count: orders.length,
-      data: orders
+      count: formattedOrders.length,
+      data: formattedOrders
     });
   } catch (error) {
     res.status(500).json({
@@ -111,6 +122,17 @@ exports.getRestaurantOrders = async (req, res) => {
       offset: parseInt(offset)
     });
 
+    // تحويل القيم المالية من string إلى number
+    const formattedOrders = orders.map(order => {
+      const orderData = order.toJSON();
+      return {
+        ...orderData,
+        subtotal: parseFloat(orderData.subtotal),
+        delivery_fee: parseFloat(orderData.delivery_fee),
+        total_amount: parseFloat(orderData.total_amount)
+      };
+    });
+
     // حساب إحصائيات الطلبات
     const stats = await db.Order.findAll({
       where: { restaurant_id },
@@ -126,7 +148,7 @@ exports.getRestaurantOrders = async (req, res) => {
       success: true,
       message: 'تم جلب طلبات المطعم بنجاح',
       data: {
-        orders,
+        orders: formattedOrders,
         pagination: {
           total: count,
           page: parseInt(page),
@@ -193,9 +215,18 @@ exports.getOrderById = async (req, res) => {
       });
     }
 
+    // تحويل القيم المالية من string إلى number
+    const orderData = order.toJSON();
+    const formattedOrder = {
+      ...orderData,
+      subtotal: parseFloat(orderData.subtotal),
+      delivery_fee: parseFloat(orderData.delivery_fee),
+      total_amount: parseFloat(orderData.total_amount)
+    };
+
     res.status(200).json({
       success: true,
-      data: order
+      data: formattedOrder
     });
   } catch (error) {
     res.status(500).json({
@@ -441,10 +472,19 @@ exports.updateOrderStatus = async (req, res) => {
       message
     });
 
+    // تحويل القيم المالية من string إلى number
+    const orderData = order.toJSON();
+    const formattedOrder = {
+      ...orderData,
+      subtotal: parseFloat(orderData.subtotal),
+      delivery_fee: parseFloat(orderData.delivery_fee),
+      total_amount: parseFloat(orderData.total_amount)
+    };
+
     res.status(200).json({
       success: true,
       message: 'تم تحديث حالة الطلب بنجاح',
-      data: order
+      data: formattedOrder
     });
   } catch (error) {
     res.status(500).json({
@@ -487,10 +527,19 @@ exports.assignDriver = async (req, res) => {
       message: `لديك طلب توصيل جديد #${order.order_number}`
     });
 
+    // تحويل القيم المالية من string إلى number
+    const orderData = order.toJSON();
+    const formattedOrder = {
+      ...orderData,
+      subtotal: parseFloat(orderData.subtotal),
+      delivery_fee: parseFloat(orderData.delivery_fee),
+      total_amount: parseFloat(orderData.total_amount)
+    };
+
     res.status(200).json({
       success: true,
       message: 'تم تعيين السائق بنجاح',
-      data: order
+      data: formattedOrder
     });
   } catch (error) {
     res.status(500).json({
@@ -526,10 +575,19 @@ exports.cancelOrder = async (req, res) => {
       cancellation_reason
     });
 
+    // تحويل القيم المالية من string إلى number
+    const orderData = order.toJSON();
+    const formattedOrder = {
+      ...orderData,
+      subtotal: parseFloat(orderData.subtotal),
+      delivery_fee: parseFloat(orderData.delivery_fee),
+      total_amount: parseFloat(orderData.total_amount)
+    };
+
     res.status(200).json({
       success: true,
       message: 'تم إلغاء الطلب بنجاح',
-      data: order
+      data: formattedOrder
     });
   } catch (error) {
     res.status(500).json({
@@ -559,10 +617,21 @@ exports.getUserOrders = async (req, res) => {
       order: [['created_at', 'DESC']]
     });
 
+    // تحويل القيم المالية من string إلى number
+    const formattedOrders = orders.map(order => {
+      const orderData = order.toJSON();
+      return {
+        ...orderData,
+        subtotal: parseFloat(orderData.subtotal),
+        delivery_fee: parseFloat(orderData.delivery_fee),
+        total_amount: parseFloat(orderData.total_amount)
+      };
+    });
+
     res.status(200).json({
       success: true,
-      count: orders.length,
-      data: orders
+      count: formattedOrders.length,
+      data: formattedOrders
     });
   } catch (error) {
     res.status(500).json({

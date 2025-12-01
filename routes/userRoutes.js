@@ -3,13 +3,14 @@ const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/userController');
 const { authMiddleware, adminMiddleware, checkRole, ownerMiddleware } = require('../middleware/auth');
+const { uploadProfileImageWithError } = require('../middleware/upload');
 
 // ============================================
 // المسارات العامة (بدون مصادقة)
 // ============================================
 
 // تسجيل مستخدم جديد (customer, restaurant, driver)
-router.post('/register', userController.createUser);
+router.post('/register', uploadProfileImageWithError, userController.createUser);
 
 // تسجيل دخول
 router.post('/login', userController.loginUser);
@@ -25,7 +26,7 @@ router.get('/', authMiddleware, adminMiddleware, userController.getAllUsers);
 router.get('/:id', authMiddleware, userController.getUserById);
 
 // تحديث مستخدم (المستخدم نفسه أو المسؤول)
-router.put('/:id', authMiddleware, userController.updateUser);
+router.put('/:id', authMiddleware, uploadProfileImageWithError, userController.updateUser);
 
 // حذف مستخدم (للمسؤولين فقط)
 router.delete('/:id', authMiddleware, adminMiddleware, userController.deleteUser);

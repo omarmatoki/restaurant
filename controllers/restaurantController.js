@@ -347,10 +347,10 @@ exports.getNearbyRestaurants = async (req, res) => {
     // حساب المسافة باستخدام Haversine formula
     const restaurants = await db.sequelize.query(`
       SELECT *,
-        (6371 * acos(cos(radians(${latitude})) 
-        * cos(radians(latitude)) 
-        * cos(radians(longitude) - radians(${longitude})) 
-        + sin(radians(${latitude})) 
+        (6371 * acos(cos(radians(${latitude}))
+        * cos(radians(latitude))
+        * cos(radians(longitude) - radians(${longitude}))
+        + sin(radians(${latitude}))
         * sin(radians(latitude)))) AS distance
       FROM restaurants
       WHERE is_open = true AND is_approved = true
@@ -360,10 +360,17 @@ exports.getNearbyRestaurants = async (req, res) => {
       type: db.sequelize.QueryTypes.SELECT
     });
 
+    // تحويل is_open و is_approved من integer إلى boolean
+    const formattedRestaurants = restaurants.map(restaurant => ({
+      ...restaurant,
+      is_open: Boolean(restaurant.is_open),
+      is_approved: Boolean(restaurant.is_approved)
+    }));
+
     res.status(200).json({
       success: true,
-      count: restaurants.length,
-      data: restaurants
+      count: formattedRestaurants.length,
+      data: formattedRestaurants
     });
   } catch (error) {
     res.status(500).json({

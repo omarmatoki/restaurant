@@ -2,6 +2,7 @@
 const db = require('../models');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { deleteOldImage } = require('../middleware/upload');
 
 // الحصول على جميع المستخدمين
 exports.getAllUsers = async (req, res) => {
@@ -91,13 +92,13 @@ exports.createUser = async (req, res) => {
     }
 
     // التحقق من وجود المستخدم
-    const existingUser = await db.User.findOne({ 
-      where: { 
+    const existingUser = await db.User.findOne({
+      where: {
         [db.Sequelize.Op.or]: [
           { phone },
           ...(username ? [{ username }] : [])
         ]
-      } 
+      }
     });
 
     if (existingUser) {
@@ -110,13 +111,20 @@ exports.createUser = async (req, res) => {
     // تشفير كلمة المرور
     const password_hash = await bcrypt.hash(password, 10);
 
+    // إعداد مسار الصورة إذا تم رفعها
+    let profile_image = null;
+    if (req.file) {
+      profile_image = `/uploads/profiles/${req.file.filename}`;
+    }
+
     const user = await db.User.create({
       phone,
       email,
       full_name,
       username,
       password_hash,
-      role
+      role,
+      profile_image
     });
 
     // إنشاء Token
@@ -139,7 +147,8 @@ exports.createUser = async (req, res) => {
         full_name: user.full_name,
         username: user.username,
         email: user.email,
-        role: user.role  // ⭐ إرجاع الدور
+        role: user.role,  // ⭐ إرجاع الدور
+        profile_image: user.profile_image
       },
       token
     });
@@ -263,8 +272,8 @@ exports.loginUser = async (req, res) => {
 // تحديث مستخدم
 exports.updateUser = async (req, res) => {
   try {
-    const { full_name, email, username, profile_image } = req.body;
-    
+    const { full_name, email, username } = req.body;
+
     const user = await db.User.findByPk(req.params.id);
     if (!user) {
       return res.status(404).json({
@@ -292,11 +301,22 @@ exports.updateUser = async (req, res) => {
       }
     }
 
+    // معالجة الصورة الجديدة
+    let profile_image = user.profile_image;
+    if (req.file) {
+      // حذف الصورة القديمة
+      if (user.profile_image) {
+        deleteOldImage(user.profile_image);
+      }
+      // حفظ مسار الصورة الجديدة
+      profile_image = `/uploads/profiles/${req.file.filename}`;
+    }
+
     await user.update({
       full_name: full_name || user.full_name,
       email: email || user.email,
       username: username || user.username,
-      profile_image: profile_image || user.profile_image
+      profile_image: profile_image
     });
 
     res.status(200).json({

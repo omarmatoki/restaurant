@@ -40,7 +40,7 @@ app.use((req, res, next) => {
 });
 
 // المسارات
-app.use('/api', routes);
+app.use(routes);
 
 // معالجة المسارات غير الموجودة
 app.use((req, res) => {
